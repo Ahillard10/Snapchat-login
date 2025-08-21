@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #ffffff;
+      --text: #1f2937; /* gray-800 */
+      --muted: #6b7280; /* gray-500 */
+      --border: #e5e7eb; /* gray-200 */
+      --btn: #9ca3af;   /* gray-400 */
+      --btn-hover: #3b82f6; /* blue-500 */
+      --success: #16a34a; /* green-600 */
+      --accent: #7c3aed;  /* purple-600 */
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; color: var(--text); background: var(--bg); }
+    .center { min-height: 100svh; display: grid; place-items: center; }
+    .card { width: 320px; background: var(--card); border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,.08); padding: 24px; }
+    h1 { margin: 0 0 16px; text-align: center; font-size: 24px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+    input[type="text"], input[type="password"] { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; outline: none; font-size: 14px; }
+    input[type="text"]:focus, input[type="password"]:focus { box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
+    .row { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 14px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .link { color: #2563eb; text-decoration: none; font-size: 12px; display: block; text-align: center; margin: 12px 0; }
+    .btn { width: 100%; border: 0; border-radius: 999px; padding: 10px 14px; font-weight: 700; color: #fff; background: var(--btn); cursor: pointer; transition: background .2s ease; }
+    .btn:hover { background: var(--btn-hover); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* screens */
+    .screen { display: none; }
+    .screen.active { display: grid; place-items: center; min-height: 100svh; background: #f3f4f6; }
+    .success h2 { color: var(--success); margin: 0 0 8px; font-size: 22px; text-align: center; }
+    .success p { text-align: center; margin: 0; }
+
+    .secret h2 { color: var(--accent); text-align: center; margin: 0 0 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid var(--border); padding: 8px; font-size: 14px; text-align: left; }
+    thead tr { background: #e5e7eb; }
+    .table-wrap { width: 380px; }
+    .toolbar { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .small { font-size: 12px; }
+    .ghost { background: #eef2ff; color: #3730a3; }
+  </style>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <section id="login-screen" class="center screen active">
+    <form id="login-form" class="card" autocomplete="off">
+      <h1>Log In</h1>
+
+      <label>USERNAME OR EMAIL</label>
+      <input id="username" type="text" />
+
+      <label>PASSWORD</label>
+      <input id="password" type="password" />
+
+      <div class="row">
+        <input id="saveToggle" type="checkbox" />
+        <span class="small">Save Login Info on your iCloud devices</span>
+      </div>
+
+      <a class="link" href="#">Forgot your password?</a>
+
+      <button id="loginBtn" class="btn" type="submit" disabled>Log In</button>
+    </form>
+  </section>
+
+  <!-- SUCCESS SCREEN -->
+  <section id="success-screen" class="screen">
+    <div class="card success">
+      <h2>Login Complete!</h2>
+      <p id="welcomeMsg">Welcome 🎉</p>
+      <div style="height:12px"></div>
+      <button id="backBtn" class="btn ghost" type="button">Back to Login</button>
+    </div>
+  </section>
+
+  <!-- SECRET TABLE SCREEN -->
+  <section id="secret-screen" class="screen">
+    <div class="card secret table-wrap">
+      <h2>Secret Info Table</h2>
+      <div class="toolbar">
+        <button id="clearBtn" class="btn" type="button">Clear History</button>
+        <button id="logoutBtn" class="btn ghost" type="button">Back to Login</button>
+      </div>
+      <div style="max-height: 50vh; overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Password</th>
+              <th>Saved on iCloud</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // --- Storage helpers ---
+    const STORAGE_KEY = 'loginHistory';
+    const loadHistory = () => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+      catch { return []; }
+    };
+    const saveHistory = (arr) => localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+
+    // --- Elements ---
+    const loginScreen = document.getElementById('login-screen');
+    const successScreen = document.getElementById('success-screen');
+    const secretScreen = document.getElementById('secret-screen');
+
+    const form = document.getElementById('login-form');
+    const userEl = document.getElementById('username');
+    const passEl = document.getElementById('password');
+    const saveToggle = document.getElementById('saveToggle');
+    const loginBtn = document.getElementById('loginBtn');
+
+    const welcomeMsg = document.getElementById('welcomeMsg');
+    const backBtn = document.getElementById('backBtn');
+
+    const historyBody = document.getElementById('historyBody');
+    const clearBtn = document.getElementById('clearBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    let history = loadHistory();
+
+    // --- UI helpers ---
+    function show(screen) {
+      [loginScreen, successScreen, secretScreen].forEach(s => s.classList.remove('active'));
+      screen.classList.add('active');
+    }
+
+    function renderTable() {
+      historyBody.innerHTML = history.map(entry => {
+        const d = new Date(entry.time);
+        const when = d.toLocaleString();
+        return `<tr>
+          <td>${escapeHtml(entry.username)}</td>
+          <td>${escapeHtml(entry.password)}</td>
+          <td>${entry.saved ? 'Yes' : 'No'}</td>
+          <td>${when}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[s]));
+    }
+
+    // enable/disable login button
+    function updateButtonState() {
+      loginBtn.disabled = !(userEl.value.trim() && passEl.value.trim());
+    }
+    userEl.addEventListener('input', updateButtonState);
+    passEl.addEventListener('input', updateButtonState);
+
+    // --- Form submit logic ---
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = userEl.value.trim();
+      const password = passEl.value.trim();
+      const saved = !!saveToggle.checked;
+
+      // Secret code 1420 / 1420 opens the table
+      if (username === '1420' && password === '1420') {
+        renderTable();
+        show(secretScreen);
+        return;
+      }
+
+      // Save to history and show success screen
+      const entry = { username, password, saved, time: Date.now() };
+      history.push(entry);
+      saveHistory(history);
+
+      welcomeMsg.textContent = `Welcome, ${username} 🎉`;
+      show(successScreen);
+    });
+
+    // --- Buttons ---
+    backBtn.addEventListener('click', () => {
+      form.reset();
+      userEl.value = '';
+      passEl.value = '';
+      saveToggle.checked = false;
+      updateButtonState();
+      show(loginScreen);
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      show(loginScreen);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if (confirm('Clear all saved login history?')) {
+        history = [];
+        saveHistory(history);
+        renderTable();
+      }
+    });
+
+    // Initial state
+    updateButtonState();
+  </script>
+</body>
+</html>
